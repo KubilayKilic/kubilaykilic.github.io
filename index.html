@@ -255,7 +255,7 @@ function frame(now){raf=0;if(!gl)return;if(motion)T=(now-t0)/1000;
  gl.uniform2f(U.view,W,H);gl.uniform1f(U.dpr,dpr);gl.uniform1f(U.time,T);
  gl.uniform1f(U.hz,vis?b.top+b.height*(inH?.7:.8):H*4);gl.uniform1f(U.sx,W*.5);gl.uniform1f(U.R,rad);
  const up=inH?up0-prog*1.5:.05;gl.uniform1f(U.up,up);gl.uniform1f(U.scroll,scrollY);gl.uniform1f(U.texH,texH);gl.uniform1f(U.hero,inH?1:0);
- const cl=v=>Math.min(1,Math.max(0,v)),lit=(inH?cl((-.35-up)/.65):1)*(1-cl((H-fr.top)/(H*.7)));
+ const cl=v=>Math.min(1,Math.max(0,v)),/* starts when the horizon line reaches the top of the window */lit=cl(-(hr.top+hr.height*.7)/(H*.2))*(1-cl((H-fr.top)/(H*.7)));
  gl.uniform2f(U.mouse,cx*W,cy*H);gl.uniform1f(U.lit,lit);
  pics.forEach(p=>{const r=p.getBoundingClientRect();if(r.bottom<0||r.top>H)return;p.style.setProperty('--lx',(cx*W-r.left)+'px');p.style.setProperty('--ly',(cy*H-r.top)+'px');p.style.setProperty('--lit',lit)});
  gl.drawArrays(gl.TRIANGLES,0,3);
