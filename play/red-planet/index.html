@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Red Planet Colony</title>
+<style>
+:root{--bg:#0e1014;--panel:#171a21;--panel2:#1f232c;--line:#2a2f3a;--tx:#e6e8ec;--mut:#8b93a3;--acc:#e8743b;--ok:#6fcf7f;--warn:#f2c14e;--bad:#ef5a5a;--blue:#5aa9e6;--pur:#b48cf0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:13px/1.4 system-ui,"Segoe UI",sans-serif;height:100vh;overflow:hidden}
+button{background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font:inherit;cursor:pointer}
+button:hover:not(:disabled){border-color:#4a5162}
+button.on{background:var(--acc);border-color:var(--acc);color:#111;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+input{background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:5px 7px;width:90px;font:inherit}
+#app{display:grid;grid-template-columns:230px 1fr 300px;grid-template-rows:46px 1fr 214px;height:100vh;gap:6px;padding:6px}
+header{grid-column:1/4;display:flex;align-items:center;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 12px}
+.brand{font-weight:700;letter-spacing:.06em;color:var(--acc);white-space:nowrap}.brand span{color:var(--mut);font-weight:400}
+#goal{flex:1;display:flex;align-items:center;gap:10px;min-width:0}
+#goalSegs{display:flex;gap:3px}#goalSegs i{width:34px;height:8px;border-radius:3px;background:#2c313c}#goalSegs i.d{background:var(--ok)}#goalSegs i.a{background:var(--warn)}
+#goalTxt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seed{display:flex;align-items:center;gap:6px;color:var(--mut);white-space:nowrap}.seed b{color:var(--tx)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;overflow:auto;min-height:0}
+.ph{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin-bottom:6px}
+#mid{position:relative;display:flex;align-items:center;justify-content:center;background:#08090b;border-radius:8px;overflow:hidden;min-height:0}
+canvas{image-rendering:pixelated;display:block;cursor:crosshair}
+.rb{display:flex;gap:8px;align-items:center;padding:6px;border-radius:6px;cursor:pointer;border:1px solid transparent;margin-bottom:4px}
+.rb:hover{background:var(--panel2)}.rb.sel{border-color:var(--acc);background:var(--panel2)}
+.av{width:26px;height:26px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#111;flex:none}
+.rn{flex:1;min-width:0}.rn .t{display:flex;justify-content:space-between;gap:4px}
+.st{font-size:11px;padding:0 5px;border-radius:4px;white-space:nowrap}
+.bar{height:4px;background:#2a2f3a;border-radius:2px;margin-top:3px;overflow:hidden}.bar i{display:block;height:100%}
+.kv{display:flex;justify-content:space-between;margin:3px 0}.kv span{color:var(--mut)}
+.chip{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:0 7px;margin:2px 3px 2px 0;font-size:12px}
+.sec{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.why div{display:flex;justify-content:space-between;padding:1px 4px;border-radius:4px}.why .w{background:#2b3a2e;color:var(--ok)}
+ul.h{margin:0;padding-left:16px}ul.h li{margin:2px 0}
+footer{grid-column:1/4;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:6px;min-height:0}
+.ctl .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.grp{display:flex;gap:3px;flex-wrap:wrap}.lbl{color:var(--mut);font-size:12px}
+.iron{font-size:15px}.iron b{color:var(--warn)}
+#hint{color:var(--mut);font-size:12px;min-height:18px}#hint.err{color:var(--bad)}
+#log{font-size:12px;overflow:auto;height:calc(100% - 20px)}#log div{padding:1px 0;border-bottom:1px solid #1d2028}#log span{color:var(--mut);margin-right:6px;font-variant-numeric:tabular-nums}
+#card{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:#1d1714;border:1px solid var(--acc);border-radius:10px;padding:12px 14px;width:min(420px,92%);display:none;box-shadow:0 8px 30px #0009}
+#card h3{margin:0 0 4px;color:var(--acc);font-size:15px}#card p{margin:0 0 10px;color:var(--mut)}
+#card .op{display:flex;gap:8px}#card .op button{flex:1;text-align:left;padding:8px}#card .op small{display:block;color:var(--mut);font-weight:400}
+#banner{position:absolute;left:0;right:0;bottom:16px;margin:auto;width:min(460px,92%);background:#14231a;border:1px solid var(--ok);border-radius:10px;padding:12px 14px;display:none;text-align:center}
+#banner h3{margin:0 0 6px;color:var(--ok)}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="brand">RED PLANET COLONY <span>v1</span></div>
+  <div id="goal"><div id="goalSegs"></div><div id="goalTxt"></div></div>
+  <div class="seed">Seed: <b id="seedV"></b><input id="seedIn" placeholder="seed (boş=rastgele)"><button id="newBtn">Yeni oyun</button></div>
+</header>
+<aside class="panel" id="left"><div class="ph">Robotlar</div><div id="rlist"></div></aside>
+<main id="mid"><canvas id="cv" width="640" height="480"></canvas>
+  <div id="card"><h3 id="cardT"></h3><p id="cardP"></p><div class="op" id="cardO"></div></div>
+  <div id="banner"><h3>★ Faz 1 tamamlandı</h3><div id="banTx"></div><button id="banX" style="margin-top:8px">Devam et</button></div>
+</main>
+<aside class="panel" id="right"></aside>
+<footer>
+  <div class="panel ctl">
+    <div class="row"><div class="grp" id="spd"><button data-s="0">⏸ Pause</button><button data-s="1">1x</button><button data-s="2">2x</button><button data-s="5">5x</button></div>
+      <div class="iron">⛏ Demir: <b id="ironV">0</b></div><div class="lbl" id="clock"></div></div>
+    <div class="row"><span class="lbl">Koloni önceliği</span><div class="grp" id="prio"></div></div>
+    <div class="row"><span class="lbl">İnşa</span><div class="grp" id="bld"></div></div>
+    <div class="row"><span class="lbl">Araçlar</span><button id="mkBtn"></button><button id="cellBtn"></button></div>
+    <div id="hint"></div>
+  </div>
+  <div class="panel"><div class="ph">Koloni günlüğü</div><div id="log"></div></div>
+</footer>
+</div>
+
+<script>
+// ===SIM-START===
+// (1) SIM — saf JS. DOM/Canvas yok. Node'da headless çalışır.
+const Sim=(function(){
+'use strict';
+const W=32,H=24,TPS=10,EMPTY=0,ROCK=1,ORE=2,BASE=3;
+const D4=[[1,0],[-1,0],[0,1],[0,-1]];
+const SPEC={M:{name:'Miner',speed:5,bag:20,mine:0.25,build:0,view:3,mc:0.5},
+            E:{name:'Engineer',speed:4,bag:10,mine:0.1,build:1,view:3,mc:0.4},
+            S:{name:'Scout',speed:2,bag:0,mine:0,build:0,view:6,mc:0.22}};
+const BCOST={charger:15,depot:20,shelter:20};
+const BNAME={charger:'Şarj istasyonu',depot:'Depo',shelter:'Barınak'};
+const TRAITS=['yardımsever','bencil','çekingen','çalışkan','tembel','cesur'];
+const CONFLICT={'yardımsever':'bencil','bencil':'yardımsever','çalışkan':'tembel','tembel':'çalışkan'};
+const PRIOS=['demir','enerji','kesif','insa','tasarruf'];
+const PRION={demir:'Demir',enerji:'Enerji',kesif:'Keşif',insa:'İnşa',tasarruf:'Enerji tasarrufu'};
+const COLORS=['#e8a33d','#e0703a','#5aa9e6','#7fd06b','#c49cf0'];
+const GOALS=['Bir şarj istasyonu kur','50 demir biriktir','Bir depo ve bir barınak kur','Tüm robotlar ilk fırtınadan sağ çıksın','150 demir biriktir'];
+const JOBN={charge:'Şarj ol',mine:'Kaz',carry:'Taşı',explore:'Keşfet',build:'İnşa et',repair:'Tamir et',rest:'Dinlen',help:'Yardıma git',shelter:'Sığın',wander:'Dolaş'};
+const TPL={
+ lowEnergy:{'çalışkan':["{n} enerjisi azalıyor ama 'bir yatak daha' diyerek kazmaya devam ediyor.","{n} pili kırmızıda, yine de 'şunu da bitireyim' diyor."],
+   'tembel':["{n} enerjisinin bittiğini bahane edip aletleri bıraktı."],'bencil':["{n} şarj istasyonuna herkesten önce varmak için yola çıktı."],
+   def:["{n} pil göstergesine bakıp şarja yöneldi.","{n} yavaşladı; enerjisi neredeyse tükendi, şarja gidiyor."]},
+ stormFlee:{'çekingen':["{n} fırtına kokusunu alıp erkenden üsse döndü.","{n} ufukta tozu görünce kimseye sormadan sığınağa kaçtı."],def:["{n} fırtınadan korunmak için üsse dönüyor."]},
+ stormHurt:{def:["{n} kum altında hasar aldı, sığınak arıyor.","{n} gövdesi çizik içinde, fırtınadan kaçıyor."]},
+ brave:{'cesur':["{n} fırtınaya meydan okuyup işine devam ediyor.","{n} 'biraz kum kimseyi öldürmez' deyip yerinden kıpırdamadı."]},
+ helpGo:{'yardımsever':["{n} işini bırakıp {m} robotunun yanına koştu.","{n} hiç düşünmeden {m} için yola çıktı."],'bencil':["{n} söylene söylene {m} robotuna yardıma gidiyor."],
+   'cesur':["{n} {m} robotunu kurtarmak için yola atıldı."],def:["{n}, {m} robotunun sinyaline yöneldi."]},
+ rescue:{'yardımsever':["{n} enerji hücresini {m} ile paylaştı: 'Yalnız değilsin.'"],'bencil':["{n} gönülsüzce de olsa {m} robotuna biraz enerji verdi."],
+   def:["{n}, {m} robotuna enerji hücresi paylaştırdı. İkisi de rahatladı."]},
+ distress:{'cesur':["{n} fazla ileri gitti; şimdi hareketsiz, yardım bekliyor."],'tembel':["{n} 'biraz uzanayım' derken tamamen durdu. Sıkıntı sinyali yayıyor."],
+   def:["{n} durdu! Sıkıntı sinyali yayıyor.","{n} hareketsiz kaldı, yardım bekliyor."]},
+ found:{'cesur':["{n} kimsenin gitmediği yerde ({x},{y}) bir demir yatağı buldu."],'çekingen':["{n} temkinle ilerlerken ({x},{y}) konumunda demir sezdi."],def:["{n} ({x},{y}) konumunda bir demir yatağı keşfetti."]},
+ signal:{def:["Yeni sinyal! {n} ({x},{y}) konumunda taze bir demir yatağı yakaladı."]},
+ recover:{def:["{n} yeniden ayağa kalktı."]},
+ built:{'çalışkan':["{n} terini silip {b} inşasını bitirdi."],'tembel':["{n} sonunda {b} inşasını bitirdi, şimdi mola istiyor."],def:["{n} {b} inşasını tamamladı."]},
+ deliver:{'çalışkan':["{n} {k} demiri depoya bıraktı ve hemen geri döndü."],'bencil':["{n} {k} demir getirdi ve herkesin bunu bilmesini istiyor."],def:["{n} {k} demir teslim etti."]},
+ rest:{'tembel':["{n} barınakta keyif yapıyor."],def:["{n} moralini toplamak için dinleniyor."]}
+};
+
+function rng(s){let t=(s.rs=(s.rs+0x6D2B79F5)|0);t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;}
+const ri=(s,a,b)=>a+Math.floor(rng(s)*(b-a+1));
+const idx=(x,y)=>y*W+x, inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
+const has=(r,t)=>r.traits.indexOf(t)>=0;
+const cheb=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
+const d2c=(x,y)=>{const dx=x-15,dy=y-11;return dx*dx+dy*dy;};
+const R=(ok,msg)=>({ok:!!ok,msg});
+
+function log(s,x){s.log.push({t:s.t,x});if(s.log.length>100)s.log.shift();}
+function say(s,r,key,v,force,trait){
+  const k=(r?r.id:'-')+key;
+  if(!force&&s.lastLog[k]!==undefined&&s.t-s.lastLog[k]<200)return;
+  const T=TPL[key];let L=null;
+  if(r){if(trait&&T[trait])L=T[trait];else for(const t of r.traits)if(T[t]){L=T[t];break;}}
+  if(!L)L=T.def;if(!L)return;
+  s.lastLog[k]=s.t;
+  let x=L[ri(s,0,L.length-1)];v=v||{};if(r)v.n=r.name;
+  x=x.replace(/\{(\w)\}/g,(m,a)=>v[a]!==undefined?v[a]:m);log(s,x);
+}
+function addHist(r,key,text){r.hist=r.hist.filter(h=>h.k!==key);r.hist.push({k:key,x:text});if(r.hist.length>5)r.hist.shift();}
+
+function walk(s,x,y){return inb(x,y)&&s.cells[idx(x,y)]===EMPTY&&!s.bmap[idx(x,y)];}
+function flood(s,sx,sy){const N=W*H,dist=new Int16Array(N).fill(-1),prev=new Int16Array(N).fill(-1),st=idx(sx,sy);dist[st]=0;const q=[st];
+  for(let h=0;h<q.length;h++){const c=q[h],x=c%W,y=(c/W)|0;for(const[dx,dy]of D4){const nx=x+dx,ny=y+dy;if(!walk(s,nx,ny))continue;const n=idx(nx,ny);if(dist[n]>=0)continue;dist[n]=dist[c]+1;prev[n]=c;q.push(n);}}
+  return{dist,prev,st};}
+function pathTo(f,c){const p=[];while(c!==f.st&&c>=0){p.push(c);c=f.prev[c];}return p.reverse();}
+function nearAdj(s,f,x,y,w,h){let best=-1,bd=1e9;for(let yy=y-1;yy<=y+h;yy++)for(let xx=x-1;xx<=x+w;xx++){if(!inb(xx,yy))continue;const c=idx(xx,yy),d=f.dist[c];if(d>=0&&d<bd){bd=d;best=c;}}return best<0?null:{c:best,d:bd};}
+function facs(s,kind){const L=[{x:s.base.x,y:s.base.y,w:3,h:3,ref:'base',station:false}];
+  const tp={charge:'charger',rest:'shelter',depot:'depot'}[kind];
+  for(const b of s.buildings)if(b.built&&b.type===tp)L.push({x:b.x,y:b.y,w:1,h:1,ref:b.id,station:true});return L;}
+function bestFac(s,f,kind){let best=null;for(const F of facs(s,kind)){const a=nearAdj(s,f,F.x,F.y,F.w,F.h);if(!a)continue;const e=a.d-(F.station?8:0);if(!best||e<best.e)best={c:a.c,d:a.d,ref:F.ref,station:F.station,e};}return best;}
+function atFac(s,r,kind){let best=null;for(const F of facs(s,kind))if(r.x>=F.x-1&&r.x<=F.x+F.w&&r.y>=F.y-1&&r.y<=F.y+F.h){if(!best||F.station)best=F;}return best;}
+
+function revealAt(s,cx,cy,rad,r){for(let y=cy-rad;y<=cy+rad;y++)for(let x=cx-rad;x<=cx+rad;x++){if(!inb(x,y))continue;const dx=x-cx,dy=y-cy;if(dx*dx+dy*dy>rad*rad+1)continue;const c=idx(x,y);if(s.seen[c])continue;s.seen[c]=1;s.ver++;if(r&&s.cells[c]===ORE)found(s,r,c);}}
+function found(s,r,c){r.cnt.found++;if(!s.firstOre){s.firstOre=true;addHist(r,'first','İlk yatağı o buldu');}else addHist(r,'found',r.cnt.found+' yatak keşfetti');say(s,r,'found',{x:c%W,y:(c/W)|0},true);}
+function addDeposit(s,f,dmin,dmax){for(let k=0;k<400;k++){const x=ri(s,0,W-1),y=ri(s,0,H-1),c=idx(x,y);if(s.cells[c]!==EMPTY||s.bmap[c])continue;const d=Math.sqrt(d2c(x,y));if(d<dmin||d>dmax)continue;if(s.robots.some(r=>r.x===x&&r.y===y))continue;
+  let ok=false;for(const[dx,dy]of D4){if(inb(x+dx,y+dy)&&f.dist[idx(x+dx,y+dy)]>=0&&s.cells[idx(x+dx,y+dy)]===EMPTY)ok=true;}if(!ok)continue;
+  s.cells[c]=ORE;s.ore[c]=ri(s,40,80);s.ver++;return c;}return -1;}
+function pickTraits(s){const a=[TRAITS[ri(s,0,5)]];if(rng(s)<0.55){const b=TRAITS[ri(s,0,5)];if(b!==a[0]&&CONFLICT[a[0]]!==b)a.push(b);}return a;}
+
+function create(seed){
+  seed=(Number(seed)>>>0)||1;
+  const N=W*H;
+  const s={seed,rs:seed,t:0,ver:0,cells:new Array(N).fill(EMPTY),ore:new Array(N).fill(0),seen:new Array(N).fill(0),bmap:new Array(N).fill(0),
+    buildings:[],robots:[],iron:20,priority:'demir',log:[],lastLog:{},nextEvent:650,storm:null,card:null,recall:false,haltUntil:0,
+    markerCd:0,cellCd:0,goal:0,stormGoal:false,phase:null,firstOre:false,nextB:1,base:{x:14,y:10,w:3,h:3},
+    stats:{rescues:0,storms:0,mined:0,delivered:0,jobs:{}}};
+  for(let dy=0;dy<3;dy++)for(let dx=0;dx<3;dx++)s.cells[idx(14+dx,10+dy)]=BASE;
+  for(let i=0;i<38;i++){let x=ri(s,0,W-1),y=ri(s,0,H-1);const n=ri(s,2,8);for(let k=0;k<n;k++){if(inb(x,y)&&s.cells[idx(x,y)]===EMPTY&&d2c(x,y)>20)s.cells[idx(x,y)]=ROCK;x+=ri(s,-1,1);y+=ri(s,-1,1);}}
+  const f=flood(s,13,11);
+  for(let c=0;c<N;c++)if(s.cells[c]===EMPTY&&f.dist[c]<0)s.cells[c]=ROCK;
+  addDeposit(s,f,5,7);addDeposit(s,f,6,9);for(let i=0;i<8;i++)addDeposit(s,f,8,22);
+  const specs=['M','M','E','S','S'],cnt={M:0,E:0,S:0},pos=[[13,10],[13,12],[17,11],[15,9],[15,13]];
+  specs.forEach((sp,i)=>{cnt[sp]++;s.robots.push({id:i,name:SPEC[sp].name+'-0'+cnt[sp],spec:sp,color:COLORS[i],energy:ri(s,70,95),morale:ri(s,60,80),integrity:100,
+    x:pos[i][0],y:pos[i][1],path:[],mp:0,spd:SPEC[sp].speed,bag:0,job:null,traits:pickTraits(s),hist:[],
+    cnt:{rescue:0,rescued:0,storm:0,found:0,delivered:0,built:0,distress:0},state:'idle',why:[],decide:3+i*4,lowE:0,alone:0,distressT:0,rescuer:-1,holdT:-9,lastInt:-999,lastSh:-999});});
+  if(!s.robots.some(r=>has(r,'yardımsever'))){const r=s.robots[ri(s,0,4)];r.traits=['yardımsever'].concat(r.traits.filter(t=>t!=='bencil')).slice(0,2);}
+  revealAt(s,15,11,4,null);
+  log(s,'Koloni kuruldu. 5 robot kızıl tozun içinde ilk adımlarını atıyor.');
+  return s;
+}
+
+// --- iş seçimi ---
+function workMul(r){let m=1;if(has(r,'çalışkan'))m*=1.2;if(has(r,'tembel')&&r.morale<40)m*=0.5;else if(r.morale<30&&!has(r,'çalışkan'))m*=0.7;if(r.energy<10)m*=0.6;return m;}
+function traitScore(r,sc){if(has(r,'çalışkan'))sc*=1.15;if(has(r,'tembel'))sc*=r.morale<40?0.6:0.9;if(r.morale<30&&!has(r,'çalışkan'))sc*=0.75;return sc;}
+function nearOre(s,f,r){let best=null;for(let c=0;c<W*H;c++){if(s.cells[c]!==ORE||!s.seen[c]||s.ore[c]<=0)continue;const a=nearAdj(s,f,c%W,(c/W)|0,1,1);if(!a)continue;let e=a.d;
+  for(const o of s.robots)if(o!==r&&o.job&&o.job.type==='mine'&&o.job.ref===c)e+=6;if(!best||e<best.e)best={c:a.c,d:a.d,ref:c,e};}return best;}
+function frontier(s,f,r){let best=null,bs=1e9;const taken=[];for(const o of s.robots)if(o!==r&&o.job&&o.job.type==='explore')taken.push(o.job.c);
+  for(let c=0;c<W*H;c++){const d=f.dist[c];if(d<0)continue;const x=c%W,y=(c/W)|0;let un=0;for(const[dx,dy]of D4){const nx=x+dx,ny=y+dy;if(inb(nx,ny)&&!s.seen[idx(nx,ny)])un++;}if(!un)continue;
+    let sc=d+rng(s)*8;for(const t of taken)if(Math.abs(t%W-x)+Math.abs(((t/W)|0)-y)<8)sc+=12;if(sc<bs){bs=sc;best={c,d};}}return best;}
+function nearUnbuilt(s,f,P){let best=null;for(const b of s.buildings){if(b.built)continue;const a=nearAdj(s,f,b.x,b.y,1,1);if(!a)continue;const bonus=(P==='enerji'&&b.type==='charger')?20:0;if(!best||a.d-bonus<best.d-best.bonus)best={c:a.c,d:a.d,ref:b.id,bonus};}return best;}
+
+function choose(s,r){
+  const f=flood(s,r.x,r.y),P=s.priority,halt=s.t<s.haltUntil,sp=SPEC[r.spec],O=[];
+  const add=(type,sc,t)=>O.push({type,sc,t});
+  const fc=bestFac(s,f,'charge');
+  if(fc){let sc=r.energy<(P==='enerji'?75:60)?(100-r.energy)*1.3:(100-r.energy)*0.3;if(P==='enerji')sc+=20;if(P==='tasarruf')sc+=25;if(has(r,'bencil'))sc+=10;sc-=fc.d*0.5;if(r.energy>92)sc=-50;add('charge',sc,fc);}
+  if(sp.mine>0&&r.bag<sp.bag-0.5&&!halt){const m=nearOre(s,f,r);if(m){let sc=40+(r.spec==='M'?30:-8)+{demir:30,enerji:-5,kesif:-25,insa:-5,tasarruf:-30}[P]-m.d*0.8;if(r.energy<25)sc-=40;add('mine',traitScore(r,sc),m);}}
+  if(r.bag>0.5){const dp=bestFac(s,f,'depot');if(dp){const sc=(r.bag/sp.bag)*90+(r.bag>=sp.bag-0.5?20:0)+(P==='demir'?10:0)-dp.d*0.3;add('carry',sc,dp);}}
+  if(!halt){const fr=frontier(s,f,r);if(fr){let sc=25+(r.spec==='S'?40:-10)+{demir:-5,enerji:-5,kesif:40,insa:-5,tasarruf:-30}[P]-fr.d*0.4;if(r.energy<30)sc-=40;add('explore',traitScore(r,sc),fr);}}
+  if(r.spec==='E'&&!halt){const b=nearUnbuilt(s,f,P);if(b){let sc=55+b.bonus+(P==='insa'?40:0)-b.d*0.5;if(r.energy<20)sc-=40;add('build',traitScore(r,sc),b);}}
+  if(r.spec==='E'&&s.iron>=2){let tg=null;for(const o of s.robots){if(o.state==='distress'||o.integrity>=60)continue;if(!tg||o.integrity<tg.integrity)tg=o;}
+    if(tg){let d=0,c=idx(r.x,r.y),ok=true;if(tg!==r){const a=nearAdj(s,f,tg.x,tg.y,1,1);if(!a)ok=false;else{d=a.d;c=a.c;}}
+      if(ok)add('repair',traitScore(r,(100-tg.integrity)*1.3+(P==='insa'?10:0)-d*0.5),{c,d,ref:tg.id});}}
+  const rf=bestFac(s,f,'rest');
+  if(rf&&r.morale<75){const sc=(100-r.morale)*0.9+(P==='tasarruf'?25:0)+(has(r,'tembel')?10:0)-(has(r,'çalışkan')?15:0)-rf.d*0.4;add('rest',sc,rf);}
+  for(const m of s.robots){if(m===r||m.state!=='distress')continue;if(Math.hypot(m.x-r.x,m.y-r.y)>10)continue;const res=m.rescuer>=0?s.robots[m.rescuer]:null;
+    if(res&&res.job&&res.job.type==='help'&&res.job.ref===m.id)continue;const a=nearAdj(s,f,m.x,m.y,1,1);if(!a)continue;
+    let sc=60-a.d*0.8;if(has(r,'yardımsever'))sc=sc*1.5+20;if(has(r,'bencil'))sc*=0.3;add('help',sc,{c:a.c,d:a.d,ref:m.id});}
+  add('wander',5,null);
+  O.sort((a,b)=>b.sc-a.sc);
+  r.why=O.slice(0,3).map(o=>[o.type,Math.round(o.sc)]);
+  s.stats.jobs[O[0].type]=(s.stats.jobs[O[0].type]||0)+1;
+  startJob(s,r,O[0],f);
+}
+function startJob(s,r,o,f){
+  if(o.type==='wander'){const cand=[];for(let c=0;c<W*H;c++){const d=f.dist[c];if(d>=3&&d<=8)cand.push(c);}
+    if(!cand.length){r.job=null;return;}const c=cand[ri(s,0,cand.length-1)];r.job={type:'wander',c,t:0};r.path=pathTo(f,c);return;}
+  r.job={type:o.type,c:o.t.c,ref:o.t.ref,t:0,w:0,tries:0};r.path=pathTo(f,o.t.c);
+  if(o.type==='repair')s.iron-=2;
+  if(o.type==='help'){const m=s.robots[o.t.ref];m.rescuer=r.id;say(s,r,'helpGo',{m:m.name},true);}
+  if(o.type==='charge'&&r.energy<25)say(s,r,'lowEnergy',{});
+  if(o.type==='rest'&&r.morale<45)say(s,r,'rest',{});
+}
+function endJob(r,d){r.job=null;r.path=[];r.decide=d===undefined?10:d;}
+function assignShelter(s,r){const f=flood(s,r.x,r.y),b=bestFac(s,f,'rest');if(!b)return false;r.job={type:'shelter',c:b.c,ref:b.ref,t:0};r.path=pathTo(f,b.c);r.why=[['shelter','fırtına']];return true;}
+
+// --- sıkıntı & yardım ---
+function enterDistress(s,r){r.state='distress';r.job=null;r.path=[];r.distressT=0;r.rescuer=-1;r.energy=Math.max(0,r.energy);r.integrity=Math.max(0,r.integrity);r.morale-=10;r.cnt.distress++;
+  if(s.storm&&s.storm.active)s.storm.hadDistress=true;addHist(r,'dist',r.cnt.distress+' kez sıkıntıya düştü');say(s,r,'distress',{},true);callHelp(s,r,10);}
+function callHelp(s,r,rad){const c=[];for(const o of s.robots){if(o===r||o.state==='distress'||o.energy<20)continue;if(o.job&&o.job.type==='help')continue;const d=Math.hypot(o.x-r.x,o.y-r.y);if(d>rad)continue;c.push({o,d});}
+  c.sort((a,b)=>(has(b.o,'yardımsever')-has(a.o,'yardımsever'))||(a.d-b.d)||(a.o.id-b.o.id));
+  const boost=rad>10?0.25:0;
+  for(const{o}of c){let p=has(o,'yardımsever')?0.95:has(o,'bencil')?0.15:0.5;if(has(o,'cesur'))p+=0.1;p+=boost;
+    if(rng(s)<p){const f=flood(s,o.x,o.y),a=nearAdj(s,f,r.x,r.y,1,1);if(!a)continue;o.job={type:'help',c:a.c,ref:r.id,t:0,w:0,tries:0};o.path=pathTo(f,a.c);r.rescuer=o.id;o.why=[['help','sinyal']];
+      say(s,o,'helpGo',{m:r.name},true);return true;}}
+  return false;}
+function distressStep(s,r){r.distressT++;if(r.integrity>0)r.energy+=0.01;
+  if(r.energy>=10&&r.integrity>0){recover(s,r);return;}
+  const res=r.rescuer>=0?s.robots[r.rescuer]:null,active=res&&res.job&&res.job.type==='help'&&res.job.ref===r.id;
+  if(!active&&r.distressT%100===0)callHelp(s,r,r.distressT>=300?99:10);}
+function recover(s,r){r.state='idle';r.job=null;r.path=[];r.decide=5;r.rescuer=-1;say(s,r,'recover',{});}
+
+// --- hareket & işler ---
+function move(s,r){let spd=SPEC[r.spec].speed;if(r.energy<10)spd+=2;if(has(r,'tembel')&&r.morale<40)spd+=2;r.spd=spd;
+  if(++r.mp<spd)return;r.mp=0;const c=r.path[0],x=c%W,y=(c/W)|0;
+  if(!walk(s,x,y)){endJob(r,1);return;}
+  r.path.shift();r.x=x;r.y=y;r.energy-=SPEC[r.spec].mc*(has(r,'çalışkan')?1.3:1);revealAt(s,x,y,SPEC[r.spec].view,r);}
+function drainWork(r,a){r.energy-=a*(has(r,'çalışkan')?1.3:1);}
+function deplete(s,c){s.cells[c]=EMPTY;s.ore[c]=0;s.ver++;log(s,`(${c%W},${(c/W)|0}) yatağı tükendi. Madenciler yeni damar arayacak.`);
+  for(const o of s.robots)if(o.job&&o.job.type==='mine'&&o.job.ref===c)endJob(o,5);}
+function repath(s,r,tx,ty){const j=r.job;if(j.tries++>=4){endJob(r);return;}const f=flood(s,r.x,r.y),a=nearAdj(s,f,tx,ty,1,1);if(!a){endJob(r);return;}j.c=a.c;r.path=pathTo(f,a.c);}
+
+function runJob(s,r){const j=r.job;j.t++;
+  if(j.t>1500){endJob(r);return;}
+  if(j.type==='shelter'&&!s.recall&&!s.storm){endJob(r,3);return;}
+  if(j.type==='help'&&s.robots[j.ref].state!=='distress'){endJob(r);return;}
+  if(r.path.length){if(r.holdT<s.t-1)move(s,r);return;}
+  const sp=SPEC[r.spec];
+  switch(j.type){
+  case 'charge':{const F=atFac(s,r,'charge');if(!F){endJob(r);break;}let rate=F.station?1.2:0.35;
+    if(F.station&&!has(r,'bencil'))for(const o of s.robots)if(o!==r&&o.job&&o.job.type==='charge'&&!o.path.length&&has(o,'bencil')&&cheb(o,r)<=2){rate*=0.5;break;}
+    r.energy+=rate;if(r.energy>=97||j.t>700)endJob(r);break;}
+  case 'mine':{const c=j.ref;if(s.cells[c]!==ORE||s.ore[c]<=0){endJob(r);break;}if(!j.forced&&s.t<s.haltUntil){endJob(r);break;}
+    const amt=Math.min(sp.mine*workMul(r),s.ore[c],sp.bag-r.bag);s.ore[c]-=amt;r.bag+=amt;s.stats.mined+=amt;drainWork(r,0.07);r.integrity-=0.004;
+    if(has(r,'çalışkan')&&r.energy<30)say(s,r,'lowEnergy',{},false,'çalışkan');
+    if(s.ore[c]<=1e-6)deplete(s,c);else if(r.bag>=sp.bag-1e-6)endJob(r);break;}
+  case 'carry':{if(!atFac(s,r,'depot')){endJob(r);break;}const k=Math.round(r.bag);s.iron+=r.bag;s.stats.delivered+=r.bag;r.cnt.delivered+=r.bag;r.bag=0;r.morale+=3;
+    addHist(r,'deliv','Toplam '+Math.round(r.cnt.delivered)+' demir taşıdı');say(s,r,'deliver',{k});endJob(r);break;}
+  case 'explore':case 'wander':endJob(r);break;
+  case 'build':{const b=s.buildings.find(x=>x.id===j.ref);if(!b||b.built){endJob(r);break;}b.prog+=sp.build*workMul(r);drainWork(r,0.08);r.integrity-=0.002;
+    if(b.prog>=100){b.built=true;b.prog=100;s.ver++;r.cnt.built++;addHist(r,'built',r.cnt.built+' bina kurdu');say(s,r,'built',{b:BNAME[b.type]},true);endJob(r);}break;}
+  case 'repair':{const t=s.robots[j.ref];if(!t||t.state==='distress'||t.integrity>=95){if(t&&t.integrity>=95){t.morale+=5;}endJob(r);break;}
+    if(t===r){r.integrity+=0.4;drainWork(r,0.05);break;}
+    if(cheb(t,r)>1){repath(s,r,t.x,t.y);break;}t.holdT=s.t;t.integrity+=0.8;drainWork(r,0.06);break;}
+  case 'rest':{const F=atFac(s,r,'rest');if(!F){endJob(r);break;}r.morale+=F.station?0.4:0.12;r.energy+=0.03;if(r.morale>=92||j.t>200)endJob(r);break;}
+  case 'shelter':{if(atFac(s,r,'rest'))r.morale+=0.02;break;}
+  case 'help':{const m=s.robots[j.ref];if(cheb(m,r)>1){repath(s,r,m.x,m.y);break;}
+    j.w++;if(j.w<30)break;
+    m.energy=Math.max(0,m.energy)+35;r.energy-=12;if(m.integrity<=0)m.integrity=r.spec==='E'?50:25;m.morale+=15;r.morale+=15;
+    s.stats.rescues++;r.cnt.rescue++;m.cnt.rescued++;
+    addHist(r,'resc'+m.id,m.name+' robotunu kurtardı');if(r.cnt.rescue>1)addHist(r,'rescN','Toplam '+r.cnt.rescue+' kurtarma');
+    addHist(m,'saved',r.name+' tarafından kurtarıldı');say(s,r,'rescue',{m:m.name},true);recover(s,m);endJob(r);break;}
+  }
+}
+function needs(s,r){if(r.energy<25){r.lowE++;if(r.lowE>100)r.morale-=0.03;}else r.lowE=0;
+  let near=false;for(const o of s.robots)if(o!==r&&Math.abs(o.x-r.x)<=6&&Math.abs(o.y-r.y)<=6){near=true;break;}
+  if(!near){r.alone++;if(r.alone>300)r.morale-=0.008;}else{r.alone=0;r.morale+=0.002;}}
+function clampR(r){r.energy=Math.max(0,Math.min(100,r.energy));r.morale=Math.max(0,Math.min(100,r.morale));r.integrity=Math.max(0,Math.min(100,r.integrity));}
+function stateOf(r){const j=r.job;if(!j)return'idle';switch(j.type){case'charge':case'rest':case'shelter':return'resting';case'help':return'helping';case'carry':return'carrying';case'wander':return'idle';default:return'working';}}
+function stepRobot(s,r){
+  if(r.state==='distress'){distressStep(s,r);clampR(r);return;}
+  r.energy-=0.01*(has(r,'çalışkan')?1.3:1);
+  needs(s,r);
+  if(r.energy<=0||r.integrity<=0){enterDistress(s,r);clampR(r);return;}
+  const j=r.job,lowT=has(r,'çalışkan')?10:15;
+  if(j&&r.energy<lowT&&j.type!=='charge'&&j.type!=='help'&&j.type!=='shelter'&&s.t-r.lastInt>100){r.lastInt=s.t;if(!has(r,'çalışkan'))say(s,r,'lowEnergy',{});endJob(r,0);}
+  if(s.recall&&(!r.job||(r.job.type!=='shelter'&&r.job.type!=='help'))&&s.t-r.lastSh>30){r.lastSh=s.t;assignShelter(s,r);}
+  if(!r.job){if(--r.decide<=0){choose(s,r);r.decide=20;}}
+  else runJob(s,r);
+  clampR(r);r.state=stateOf(r);
+}
+
+// --- olaylar ---
+function stormPos(st,t){const p=Math.max(0,Math.min(1,(t-st.start)/(st.end-st.start)));return{x:st.x0+(st.x1-st.x0)*p,y:st.y0+(st.y1-st.y0)*p};}
+function startStorm(s){const R0=7,horiz=rng(s)<0.5,off=ri(s,-4,4),dir=rng(s)<0.5?1:-1;let x0,y0,x1,y1;
+  if(horiz){y0=y1=11.5+off;x0=dir>0?-R0:W+R0;x1=dir>0?W+R0:-R0;}else{x0=x1=15.5+off;y0=dir>0?-R0:H+R0;y1=dir>0?H+R0:-R0;}
+  s.storm={warnAt:s.t,start:s.t+50,end:s.t+250,x0,y0,x1,y1,R:R0,mode:null,hadDistress:false,active:false};
+  s.card={kind:'storm',title:'Kum fırtınası yaklaşıyor!',text:'Fırtına 5 saniye içinde koloniye ulaşacak. Karar verilmezse robotlar çalışmaya devam eder.',
+    opts:[{id:'recall',label:'Robotları üsse çağır',cost:'Tüm üretim 20 sn durur, hasar yok'},{id:'continue',label:'Çalışmaya devam',cost:'Üretim sürer, açıktaki robotlar bütünlük kaybeder'}]};
+  log(s,'⚠ Ufukta kızıl bir duvar: kum fırtınası 5 saniye içinde geliyor!');
+  for(const r of s.robots)if(r.state!=='distress'&&has(r,'çekingen')&&rng(s)<0.8&&assignShelter(s,r))say(s,r,'stormFlee',{},true,'çekingen');}
+function stormStep(s){const st=s.storm;
+  if(s.t===st.start){if(!st.mode){log(s,'Karar verilmedi; robotlar çalışmaya devam ediyor.');resolveCard(s,'continue');}st.active=true;log(s,'Fırtına koloniye ulaştı!');
+    if(st.mode==='continue')for(const r of s.robots)if(has(r,'cesur')&&r.state!=='distress')say(s,r,'brave',{},true);}
+  if(st.active){const p=stormPos(st,s.t);for(const r of s.robots){if(r.state==='distress')continue;const dx=r.x+0.5-p.x,dy=r.y+0.5-p.y;if(dx*dx+dy*dy>st.R*st.R)continue;
+    if(st.mode==='recall'||atFac(s,r,'rest'))continue;
+    r.integrity-=0.5*(has(r,'cesur')?1.3:1);r.morale-=0.02;
+    if(!has(r,'cesur')&&r.integrity<40&&(!r.job||(r.job.type!=='shelter'&&r.job.type!=='help'))&&assignShelter(s,r))say(s,r,'stormHurt',{});}}
+  if(s.t>=st.end){s.stats.storms++;for(const r of s.robots)if(r.state!=='distress'){r.cnt.storm++;addHist(r,'storm','Fırtınadan '+r.cnt.storm+' kez kurtuldu');}
+    if(s.goal===3){if(!st.hadDistress)s.stormGoal=true;else log(s,'Fırtınada bir robot düştü; hedef bir sonraki fırtınaya kaldı.');}
+    log(s,'Fırtına dindi. Hasar tespiti yapılıyor.');s.storm=null;s.card=null;s.recall=false;}}
+function newSignal(s){const sc=s.robots.filter(r=>r.spec==='S'&&r.state!=='distress');const r=sc.length?sc[ri(s,0,sc.length-1)]:s.robots[0];
+  const f=flood(s,r.x,r.y),c=addDeposit(s,f,6,16);if(c<0)return;s.seen[c]=1;s.ver++;r.cnt.found++;addHist(r,'found',r.cnt.found+' yatak keşfetti');say(s,r,'signal',{x:c%W,y:(c/W)|0},true);}
+function events(s){if(!s.storm&&s.t>=s.nextEvent){if(rng(s)<0.3)newSignal(s);else startStorm(s);s.nextEvent=s.t+ri(s,600,900);}if(s.storm)stormStep(s);}
+function goals(s){if(s.goal>=5)return;const b=t=>s.buildings.some(x=>x.built&&x.type===t);
+  const ok=[()=>b('charger'),()=>s.iron>=50,()=>b('depot')&&b('shelter'),()=>s.stormGoal,()=>s.iron>=150][s.goal]();
+  if(ok){log(s,'✔ Hedef tamamlandı: '+GOALS[s.goal]);s.goal++;if(s.goal>=5){s.phase={t:s.t,rescues:s.stats.rescues,storms:s.stats.storms};log(s,'★ Faz 1 tamamlandı!');}}}
+
+function tick(s){s.t++;events(s);for(const r of s.robots)stepRobot(s,r);goals(s);if(s.markerCd>0)s.markerCd--;if(s.cellCd>0)s.cellCd--;}
+
+// --- oyuncu araçları ---
+function setPriority(s,p){if(PRIOS.indexOf(p)<0)return R(0,'Geçersiz');s.priority=p;log(s,'Koloni önceliği: '+PRION[p]+'.');return R(1,'ok');}
+function place(s,type,x,y){if(!BCOST[type])return R(0,'Bilinmeyen bina');if(!inb(x,y))return R(0,'Harita dışı');const c=idx(x,y);
+  if(!s.seen[c])return R(0,'Keşfedilmemiş alan');if(s.cells[c]!==EMPTY||s.bmap[c])return R(0,'Hücre dolu');if(s.robots.some(r=>r.x===x&&r.y===y))return R(0,'Hücrede robot var');
+  if(s.iron<BCOST[type])return R(0,'Yetersiz demir ('+BCOST[type]+' gerekli)');
+  s.bmap[c]=-1;let ok=true;for(const r of s.robots){const f=flood(s,r.x,r.y);if(!nearAdj(s,f,s.base.x,s.base.y,3,3)){ok=false;break;}}
+  if(!ok){s.bmap[c]=0;return R(0,'Burası yolu kapatır');}
+  s.iron-=BCOST[type];const b={id:s.nextB++,type,x,y,built:false,prog:0};s.buildings.push(b);s.bmap[c]=b.id;s.ver++;
+  log(s,BNAME[type]+' planlandı ('+x+','+y+'). Engineer bekleniyor.');return R(1,'ok');}
+function marker(s,rid,x,y){if(s.markerCd>0)return R(0,'İşaret bekleme süresinde');const r=s.robots[rid];if(!r||r.state==='distress')return R(0,'Robot uygun değil');if(!inb(x,y))return R(0,'Harita dışı');
+  const c=idx(x,y),f=flood(s,r.x,r.y);
+  if(s.cells[c]===ORE&&s.seen[c]){if(!SPEC[r.spec].mine)return R(0,'Scout kazamaz');const a=nearAdj(s,f,x,y,1,1);if(!a)return R(0,'Ulaşılamaz');r.job={type:'mine',ref:c,c:a.c,t:0,forced:true};r.path=pathTo(f,a.c);}
+  else if(walk(s,x,y)&&f.dist[c]>=0){r.job={type:'explore',c,t:0,forced:true};r.path=pathTo(f,c);}
+  else return R(0,'Ulaşılamaz hücre');
+  r.why=[[r.job.type,'işaret']];s.markerCd=200;log(s,'Kurucu işareti: '+r.name+' ('+x+','+y+') noktasına yönlendirildi.');return R(1,'ok');}
+function giveCell(s,rid){if(s.cellCd>0)return R(0,'Enerji hücresi bekleme süresinde');if(s.iron<5)return R(0,'5 demir gerekli');const r=s.robots[rid];if(!r)return R(0,'Robot yok');
+  s.iron-=5;r.energy=Math.min(100,r.energy+40);r.morale=Math.min(100,r.morale+15);s.cellCd=600;log(s,r.name+' kurucudan enerji hücresi aldı.');
+  if(r.state==='distress'&&r.integrity>0)recover(s,r);return R(1,'ok');}
+function resolveCard(s,id){if(!s.card||!s.storm)return R(0,'Kart yok');const st=s.storm;st.mode=id;s.card=null;
+  if(id==='recall'){s.recall=true;s.haltUntil=s.t+200;log(s,'Kurucu tüm robotları üsse çağırdı. Üretim 20 sn duruyor.');for(const r of s.robots){r.lastSh=s.t;if(r.state!=='distress'&&!(r.job&&r.job.type==='help'))assignShelter(s,r);}}
+  else log(s,'Kurucu kararı: çalışmaya devam. Açıktaki robotlar risk altında.');
+  return R(1,'ok');}
+
+return{W,H,TPS,EMPTY,ROCK,ORE,BASE,SPEC,BCOST,BNAME,PRIOS,PRION,GOALS,JOBN,create,tick,setPriority,place,marker,giveCell,resolveCard,stormPos};
+})();
+// ===SIM-END===
+</script>
+
+<script>
+// (2) RENDER — Canvas. Sim state'ini sadece okur.
+const CS=20,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const terr=document.createElement('canvas');terr.width=640;terr.height=480;const tctx=terr.getContext('2d');
+const SAND=['#8e3d23','#93422a','#873820','#97472c'];
+const STATE={working:{ic:'⚒',col:'#f2c14e',tx:'Çalışıyor'},carrying:{ic:'▣',col:'#e8743b',tx:'Taşıyor'},resting:{ic:'⚡',col:'#5aa9e6',tx:'Şarj/Dinlenme'},
+  helping:{ic:'✚',col:'#6fcf7f',tx:'Yardıma gidiyor'},distress:{ic:'!',col:'#ef5a5a',tx:'Sıkıntıda'},idle:{ic:'·',col:'#8b93a3',tx:'Boşta'}};
+function stIcon(r){if(r.state==='resting'&&r.job&&r.job.type!=='charge')return'☾';return STATE[r.state].ic;}
+const hash=(x,y,k=0)=>{let h=(x*374761393+y*668265263+k*2147483647)|0;h=Math.imul(h^(h>>>13),1274126177);return(h^(h>>>16))>>>0;};
+function shade(hex,a){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(a<0?v*(1+a):v+(255-v)*a)));return`rgb(${f(r)},${f(g)},${f(b)})`;}
+
+function drawTerrain(o,s){const{W,H}=Sim;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=y*W+x,px=x*CS,py=y*CS,h=hash(x,y);
+    if(!s.seen[c]){o.fillStyle=(h&3)?'#150d0c':'#1b110e';o.fillRect(px,py,CS,CS);if((h>>5&15)===0){o.fillStyle='#26170f';o.fillRect(px+(h>>9&3)*4,py+(h>>11&3)*4,4,4);}continue;}
+    o.fillStyle=SAND[h%4];o.fillRect(px,py,CS,CS);
+    if((h>>4&7)<2){o.fillStyle='#a5583a';o.fillRect(px+(h>>7&3)*4+2,py+(h>>9&3)*4+2,4,4);}
+    if((h>>12&7)===0){o.fillStyle='#6e2d1a';o.fillRect(px+(h>>15&3)*4,py+(h>>17&3)*4,4,4);}
+    const t=s.cells[c];
+    if(t===Sim.ROCK){o.fillStyle='#4b2a22';o.fillRect(px+1,py+1,18,18);o.fillStyle='#62392d';o.fillRect(px+2,py+2,12,8);o.fillStyle='#331c17';o.fillRect(px+8,py+12,10,6);}
+    else if(t===Sim.ORE){o.fillStyle='#3d302d';o.fillRect(px+1,py+1,18,18);o.fillStyle='#544340';o.fillRect(px+2,py+2,10,6);
+      for(let k=0;k<5;k++){o.fillStyle=k%2?'#cfd3d6':'#e8913f';o.fillRect(px+3+(hash(x,y,k)%4)*3,py+3+(hash(x,y,k+9)%4)*3,3,3);}}
+  }
+  const b=s.base,bx=b.x*CS,by=b.y*CS;o.fillStyle='#2e333d';o.fillRect(bx+1,by+1,58,58);o.fillStyle='#424956';
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++)o.fillRect(bx+3+i*19,by+3+j*19,16,16);
+  o.fillStyle='#596273';o.fillRect(bx+18,by+18,24,24);o.fillStyle='#8fd3ff';o.fillRect(bx+26,by+24,8,8);o.fillStyle='#e8743b';o.fillRect(bx+29,by+6,2,10);o.fillRect(bx+27,by+4,6,3);
+  o.fillStyle='#cfd3d6';o.font='bold 9px monospace';o.textAlign='center';o.fillText('ÜS',bx+30,by+54);
+}
+function drawBuilding(c,b){const px=b.x*CS,py=b.y*CS;c.globalAlpha=b.built?1:0.45;
+  c.fillStyle='#2e333d';c.fillRect(px+1,py+1,18,18);
+  if(b.type==='charger'){c.fillStyle='#1d3550';c.fillRect(px+3,py+3,14,14);c.fillStyle='#f2c14e';c.fillRect(px+9,py+4,4,5);c.fillRect(px+7,py+8,6,3);c.fillRect(px+7,py+11,4,5);}
+  else if(b.type==='depot'){c.fillStyle='#7a5532';c.fillRect(px+3,py+4,14,13);c.fillStyle='#5a3c22';c.fillRect(px+3,py+9,14,2);c.fillRect(px+9,py+4,2,13);}
+  else{c.fillStyle='#6d6687';c.fillRect(px+4,py+7,12,10);c.fillRect(px+6,py+4,8,3);c.fillStyle='#b48cf0';c.fillRect(px+8,py+11,4,6);}
+  c.globalAlpha=1;
+  if(!b.built){c.strokeStyle='#f2c14e';c.setLineDash([3,2]);c.strokeRect(px+0.5,py+0.5,19,19);c.setLineDash([]);c.fillStyle='#111';c.fillRect(px+2,py+16,16,3);c.fillStyle='#f2c14e';c.fillRect(px+2,py+16,16*b.prog/100,3);}}
+
+// Robot sprite: 16x16 piksel. İleride sprite resmiyle değiştirmek için sadece drawRobot'u değiştir.
+const RB=["................",".......aa.......","........a.......","...bbbbbbbbbb...","...bccccccccb...","...bcwkccwkcb...","...bccccccccb...","...bcccmmcccb...",
+          "...bbbbbbbbbb...","..d.bLLLLLLb.d..","..d.bLLLLLLb.d..","..d.bLLLLLLb.d..","....bbbbbbbb....","...tttt..tttt...","...tqtt..ttqt...","................"];
+const sprCache={};
+function robotSprite(col){if(sprCache[col])return sprCache[col];const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');
+  const P={a:'#cfd3d6',b:col,c:'#20242c',w:'#7df3ff',k:'#2a8fa8',m:'#5a5f6a',d:shade(col,-0.35),L:shade(col,0.35),t:'#2b2f36',q:'#5a606c'};
+  RB.forEach((row,y)=>{for(let i=0;i<16;i++){const ch=row[i];if(P[ch]){x.fillStyle=P[ch];x.fillRect(i,y,1,1);}}});return sprCache[col]=c;}
+function drawRobot(c,r,px,py,t,sel){
+  const dis=r.state==='distress',bob=(r.state==='working'&&!r.path.length&&(t>>2)&1)?1:0;
+  c.drawImage(robotSprite(dis?'#6b6f78':r.color),px+2,py+2-bob,16,16);
+  c.fillStyle='#111';c.font='bold 7px monospace';c.textAlign='center';c.fillText(r.spec,px+10,py+14-bob);
+  if(sel){c.strokeStyle='#ffe08a';c.lineWidth=1;c.strokeRect(px+0.5,py+0.5,19,19);}
+  const S=STATE[r.state];if(dis&&(t>>3)&1)return;
+  c.fillStyle=S.col;c.beginPath();c.arc(px+17,py+3,3.5,0,7);c.fill();c.fillStyle='#111';c.font='bold 6px sans-serif';c.fillText(dis?'!':'',px+17,py+5);
+}
+
+function render(){const s=G.s,{W}=Sim;
+  if(G.terrVer!==s.ver){drawTerrain(tctx,s);G.terrVer=s.ver;}
+  ctx.drawImage(terr,0,0);
+  ctx.font='7px monospace';ctx.textAlign='center';
+  for(let c=0;c<s.cells.length;c++)if(s.cells[c]===Sim.ORE&&s.seen[c]){ctx.fillStyle='#ffe2b8';ctx.fillText(Math.ceil(s.ore[c]),(c%W)*CS+10,((c/W)|0)*CS+18);}
+  for(const b of s.buildings)drawBuilding(ctx,b);
+  if(s.storm){const st=s.storm;
+    if(s.t<st.start){ctx.setLineDash([6,5]);ctx.strokeStyle='rgba(255,190,120,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(st.x0*CS,st.y0*CS);ctx.lineTo(st.x1*CS,st.y1*CS);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=1;
+      const p=Sim.stormPos(st,st.start+(st.end-st.start)*0.18);ctx.strokeStyle='rgba(255,170,90,.6)';ctx.beginPath();ctx.arc(p.x*CS,p.y*CS,st.R*CS,0,7);ctx.stroke();
+      ctx.fillStyle='#ffd2a0';ctx.font='bold 14px sans-serif';ctx.fillText('FIRTINA '+Math.ceil((st.start-s.t)/10)+' sn',320,22);}
+    else{const p=Sim.stormPos(st,s.t),cx=p.x*CS,cy=p.y*CS,rr=st.R*CS;const g=ctx.createRadialGradient(cx,cy,rr*0.2,cx,cy,rr);g.addColorStop(0,'rgba(220,120,60,.45)');g.addColorStop(1,'rgba(200,100,50,.22)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,rr,0,7);ctx.fill();ctx.strokeStyle='rgba(255,180,110,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,rr,0,7);ctx.stroke();ctx.lineWidth=1;
+      ctx.strokeStyle='rgba(255,220,180,.35)';for(let i=0;i<26;i++){const a=hash(i,s.t>>1)%628/100,d=(hash(i,7,s.t>>1)%1000)/1000*rr;const x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+8,y+2);ctx.stroke();}
+      if(st.mode==='recall'){ctx.fillStyle='#ffd2a0';ctx.font='bold 12px sans-serif';ctx.fillText('Robotlar üste sığındı',320,22);}}}
+  for(const r of s.robots){let px=r.x*CS,py=r.y*CS;
+    if(r.path.length&&r.state!=='distress'){const n=r.path[0],f=Math.min(1,(r.mp+G.acc)/r.spd);px+=((n%W)*CS-px)*f;py+=(((n/W)|0)*CS-py)*f;}
+    drawRobot(ctx,r,px,py,s.t,r.id===G.sel);}
+  if(G.hover&&G.mode){const[x,y]=G.hover;ctx.strokeStyle=G.mode==='marker'?'#7df3ff':'#6fcf7f';ctx.lineWidth=2;ctx.strokeRect(x*CS+1,y*CS+1,CS-2,CS-2);ctx.lineWidth=1;}
+}
+</script>
+
+<script>
+// (3) UI — paneller ve olaylar. Her buton gerçek bir Sim fonksiyonunu çağırır.
+const G={s:null,speed:1,acc:0,sel:0,mode:null,hover:null,last:0,uiT:0,terrVer:-1,cardFor:-1,banner:false,msg:'',err:false,logKey:''};
+const $=id=>document.getElementById(id);
+const fmtT=t=>{const sec=Math.floor(t/10);return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');};
+function hint(m,err){G.msg=m;G.err=!!err;}
+function newGame(seed){if(seed===undefined||seed==='')seed=Math.floor(Math.random()*1e9);G.s=Sim.create(seed);G.sel=0;G.mode=null;G.terrVer=-1;G.cardFor=-1;G.banner=false;G.logKey='';$('banner').style.display='none';hint('');buildButtons();updateUI();}
+function buildButtons(){
+  $('prio').innerHTML=Sim.PRIOS.map(p=>`<button data-p="${p}">${Sim.PRION[p]}</button>`).join('');
+  $('bld').innerHTML=Object.keys(Sim.BCOST).map(b=>`<button data-b="${b}">${Sim.BNAME[b]} (${Sim.BCOST[b]})</button>`).join('');
+}
+$('prio').onclick=e=>{const p=e.target.dataset.p;if(p){Sim.setPriority(G.s,p);updateUI();}};
+$('bld').onclick=e=>{const b=e.target.dataset.b;if(!b)return;G.mode=G.mode==='place:'+b?null:'place:'+b;hint(G.mode?Sim.BNAME[b]+' için haritada keşfedilmiş boş bir hücreye tıkla (Esc: iptal).':'');updateUI();};
+$('spd').onclick=e=>{const v=e.target.dataset.s;if(v!==undefined){G.speed=+v;updateUI();}};
+$('mkBtn').onclick=()=>{G.mode=G.mode==='marker'?null:'marker';hint(G.mode?Sim.SPEC[G.s.robots[G.sel].spec].name+' için hedef hücreye tıkla (yatak: kaz, boş: keşfet).':'');updateUI();};
+$('cellBtn').onclick=()=>{const r=Sim.giveCell(G.s,G.sel);hint(r.ok?'Enerji hücresi verildi.':r.msg,!r.ok);updateUI();};
+$('newBtn').onclick=()=>newGame($('seedIn').value.trim());
+$('banX').onclick=()=>{$('banner').style.display='none';};
+$('rlist').onclick=e=>{const el=e.target.closest('.rb');if(el){G.sel=+el.dataset.id;updateUI();}};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='Escape'){G.mode=null;hint('');}else if(e.key===' '){G.speed=G.speed?0:1;e.preventDefault();}
+  else if('1235'.includes(e.key)){G.speed=+e.key;}updateUI();});
+function cellAt(e){const b=cv.getBoundingClientRect();return[Math.floor((e.clientX-b.left)/b.width*Sim.W),Math.floor((e.clientY-b.top)/b.height*Sim.H)];}
+cv.onmousemove=e=>{G.hover=cellAt(e);};cv.onmouseleave=()=>{G.hover=null;};
+cv.onclick=e=>{const[x,y]=cellAt(e),s=G.s;
+  if(G.mode&&G.mode.startsWith('place:')){const r=Sim.place(s,G.mode.slice(6),x,y);hint(r.ok?'Bina planlandı. Engineer inşa edecek.':r.msg,!r.ok);if(r.ok)G.mode=null;}
+  else if(G.mode==='marker'){const r=Sim.marker(s,G.sel,x,y);hint(r.ok?'İşaret kondu.':r.msg,!r.ok);G.mode=null;}
+  else{const r=s.robots.find(r=>r.x===x&&r.y===y)||s.robots.find(r=>Math.abs(r.x-x)<=1&&Math.abs(r.y-y)<=1);if(r)G.sel=r.id;}
+  updateUI();};
+function fit(){const m=$('mid'),k=Math.min(m.clientWidth/640,m.clientHeight/480);cv.style.width=Math.floor(640*k)+'px';cv.style.height=Math.floor(480*k)+'px';}
+window.addEventListener('resize',fit);
+
+const bar=(v,col)=>`<div class="bar"><i style="width:${v}%;background:${col}"></i></div>`;
+const TRAITD={'yardımsever':'sıkıntıdakine koşar','bencil':'şarjda öncelik ister','çekingen':'fırtınada erken kaçar','çalışkan':'yorulsa da çalışır','tembel':'moral düşünce yavaşlar','cesur':'tehlikeye girer'};
+function updateUI(){const s=G.s,sel=s.robots[G.sel];
+  $('seedV').textContent=s.seed;$('ironV').textContent=Math.floor(s.iron);$('clock').textContent='Süre '+fmtT(s.t);
+  $('goalSegs').innerHTML=Sim.GOALS.map((g,i)=>`<i class="${i<s.goal?'d':i===s.goal?'a':''}" title="${g}"></i>`).join('');
+  $('goalTxt').textContent=s.goal<5?'Hedef '+(s.goal+1)+'/5: '+Sim.GOALS[s.goal]:'Tüm hedefler tamam — koloni büyümeye devam ediyor';
+  document.querySelectorAll('#spd button').forEach(b=>b.classList.toggle('on',+b.dataset.s===G.speed));
+  document.querySelectorAll('#prio button').forEach(b=>b.classList.toggle('on',b.dataset.p===s.priority));
+  document.querySelectorAll('#bld button').forEach(b=>{b.classList.toggle('on',G.mode==='place:'+b.dataset.b);b.disabled=s.iron<Sim.BCOST[b.dataset.b];});
+  const mk=$('mkBtn');mk.textContent=s.markerCd>0?'İşaret koy ('+Math.ceil(s.markerCd/10)+' sn)':'İşaret koy → '+sel.name;mk.disabled=s.markerCd>0||sel.state==='distress';mk.classList.toggle('on',G.mode==='marker');
+  const cb=$('cellBtn');cb.textContent=s.cellCd>0?'Enerji hücresi ('+Math.ceil(s.cellCd/10)+' sn)':'Enerji hücresi → '+sel.name+' (5 demir)';cb.disabled=s.cellCd>0||s.iron<5;
+  let hm=G.msg;if(!hm&&G.hover){const[x,y]=G.hover,c=y*Sim.W+x;if(x>=0&&y>=0&&x<Sim.W&&y<Sim.H){hm='('+x+','+y+') ';if(!s.seen[c])hm+='Keşfedilmemiş';else{const t=s.cells[c];hm+=t===Sim.ORE?'Demir yatağı: '+Math.ceil(s.ore[c]):t===Sim.ROCK?'Kaya':t===Sim.BASE?'Üs':'Boş zemin';const b=s.buildings.find(b=>b.x===x&&b.y===y);if(b)hm+=' — '+Sim.BNAME[b.type]+(b.built?'':' (%'+Math.floor(b.prog)+')');}}}
+  $('hint').textContent=hm||'İpucu: robota tıkla, sonra İşaret koy veya Enerji hücresi kullan. Boşluk: duraklat.';$('hint').className=G.err?'err':'';
+  $('rlist').innerHTML=s.robots.map(r=>{const S=STATE[r.state];return`<div class="rb ${r.id===G.sel?'sel':''}" data-id="${r.id}"><div class="av" style="background:${r.state==='distress'?'#6b6f78':r.color}">${r.spec}</div>
+    <div class="rn"><div class="t"><b>${r.name}</b><span class="st" style="background:${S.col}22;color:${S.col}">${stIcon(r)} ${S.tx}</span></div>${bar(r.energy,'#5aa9e6')}${bar(r.morale,'#b48cf0')}</div></div>`;}).join('')+
+    '<div class="lbl" style="margin-top:6px">Mavi: enerji · Mor: moral</div>';
+  const r=sel,S=STATE[r.state],j=r.job,SP=Sim.SPEC[r.spec];
+  const why=r.why.length?r.why.map((w,i)=>`<div class="${i===0?'w':''}"><span>${i===0?'✓ ':''}${Sim.JOBN[w[0]]}</span><b>${w[1]}</b></div>`).join(''):'<div>Henüz karar vermedi</div>';
+  $('right').innerHTML=`<div class="ph">Seçili robot</div><div style="display:flex;gap:8px;align-items:center"><div class="av" style="background:${r.color}">${r.spec}</div><div><b style="font-size:15px">${r.name}</b><div class="lbl">${SP.name} · <span style="color:${S.col}">${stIcon(r)} ${S.tx}</span></div></div></div>
+   <div style="margin-top:6px">${r.traits.map(t=>`<span class="chip" title="${TRAITD[t]}">${t}</span>`).join('')}</div>
+   <div class="sec"><div class="kv"><span>Enerji</span>${Math.round(r.energy)}</div>${bar(r.energy,'#5aa9e6')}<div class="kv"><span>Moral</span>${Math.round(r.morale)}</div>${bar(r.morale,'#b48cf0')}
+   <div class="kv"><span>Bütünlük</span>${Math.round(r.integrity)}</div>${bar(r.integrity,'#6fcf7f')}<div class="kv"><span>Çanta</span>${Math.floor(r.bag)} / ${SP.bag}</div><div class="kv"><span>Konum</span>${r.x},${r.y}</div></div>
+   <div class="sec"><div class="kv"><span>Mevcut iş</span><b>${j?Sim.JOBN[j.type]+(j.forced?' (işaret)':''):r.state==='distress'?'Yardım bekliyor':'Düşünüyor…'}</b></div>
+   <div class="lbl" style="margin:4px 0 2px">Neden bu işi seçti?</div><div class="why">${why}</div></div>
+   <div class="sec"><div class="lbl">Geçmiş</div>${r.hist.length?'<ul class="h">'+r.hist.slice().reverse().map(h=>`<li>${h.x}</li>`).join('')+'</ul>':'<div class="lbl">Henüz kayda değer bir şey yok</div>'}
+   <div class="lbl" style="margin-top:6px">Kurtarma ${r.cnt.rescue} · Kurtarıldı ${r.cnt.rescued} · Fırtına ${r.cnt.storm} · Yatak ${r.cnt.found} · Teslim ${Math.round(r.cnt.delivered)}</div></div>`;
+  const lk=s.log.length+':'+(s.log.length?s.log[s.log.length-1].t:0);
+  if(lk!==G.logKey){G.logKey=lk;$('log').innerHTML=s.log.slice().reverse().map(l=>`<div><span>${fmtT(l.t)}</span>${l.x}</div>`).join('');}
+  const card=$('card');
+  if(s.card&&s.storm){if(G.cardFor!==s.storm.warnAt){G.cardFor=s.storm.warnAt;$('cardT').textContent=s.card.title;
+      $('cardO').innerHTML=s.card.opts.map(o=>`<button data-o="${o.id}"><b>${o.label}</b><small>${o.cost}</small></button>`).join('');}
+    $('cardP').textContent=s.card.text+' ('+Math.max(0,Math.ceil((s.storm.start-s.t)/10))+' sn)';card.style.display='block';}else card.style.display='none';
+  if(s.phase&&!G.banner){G.banner=true;$('banTx').innerHTML=`Toplam süre: <b>${fmtT(s.phase.t)}</b> · Kurtarma: <b>${s.phase.rescues}</b> · Atlatılan fırtına: <b>${s.phase.storms}</b>`;$('banner').style.display='block';}
+}
+$('cardO').onclick=e=>{const b=e.target.closest('button');if(b){Sim.resolveCard(G.s,b.dataset.o);updateUI();}};
+function loop(ts){const dt=Math.min(0.25,(ts-G.last)/1000||0);G.last=ts;
+  if(G.speed>0){G.acc+=dt*Sim.TPS*G.speed;let n=0;while(G.acc>=1&&n<60){Sim.tick(G.s);G.acc--;n++;}if(n>=60)G.acc=0;}
+  render();if(ts-G.uiT>200){G.uiT=ts;updateUI();}requestAnimationFrame(loop);}
+newGame();fit();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
